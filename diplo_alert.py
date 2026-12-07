@@ -1,4 +1,4 @@
-"""중앙일보·조선일보 외교안보 섹션 신규 기사 → 텔레그램 알림.
+"""중앙일보·조선일보·동아일보 외교안보 섹션 신규 기사 → 텔레그램 알림.
 
 환경변수: DIPLO_TELEGRAM_BOT_TOKEN, DIPLO_TELEGRAM_CHAT_ID (GitHub Secrets)
 상태 파일: seen_diplo.json (이미 알린 기사 링크). 파일이 없으면 첫 실행에서 현재 기사를
@@ -14,6 +14,7 @@ DRY = '--dry-run' in sys.argv
 
 JOONGANG = [('diplomacy', '외교'), ('northkorea', '북한'), ('nk', '국방')]
 CHOSUN = [('diplomacy-defense', '외교국방'), ('north_korea', '북한'), ('blue_house', '청와대')]
+DONGA = [('Dip', '외교안보'), ('NK', '북한'), ('CWD', '대통령실')]
 
 
 def get(url, tries=3):
@@ -82,6 +83,38 @@ def chosun():
     return out
 
 
+def donga():
+    out = []
+    for sec, name in DONGA:
+        h = get(f'https://www.donga.com/news/Politics/{sec}')
+        i = h.find('<ul class="row_list">'); k = h.find('page_list_wrap', i)
+        for c in re.findall(r"<article class='news_card'>.*?</article>", h[i:k if k > 0 else len(h)], re.S):
+            m = re.search(r"href='(https://www\.donga\.com/news/Politics/article/all/(\d{8})/\d+/\d)'", c)
+            t = re.search(r"<h4 class='tit'><a[^>]*>(.*?)</a>", c, re.S)
+            if not m or not t:
+                continue
+            d = m.group(2)
+            out.append(dict(paper='동아', sec=name, title=clean(t.group(1)), author='',
+                            date=f'{d[:4]}.{d[4:6]}.{d[6:]}', link=m.group(1)))
+    return out
+
+
+def donga_author(link):
+    try:
+        h = get(link)
+        by = re.search(r"<div class='byline'>(.*?)</div>", h, re.S)
+        names = []
+        for part in re.split(r'<br\s*/?>', by.group(1) if by else ''):
+            m = re.match(r'\s*(?:[가-힣A-Za-z]+=)?([가-힣]{2,4})\s*(?:기자|특파원|논설위원|선임기자|전문기자|위원)', clean(part))
+            if m:
+                names.append(m.group(1))
+        if names:
+            return ','.join(dict.fromkeys(names))
+        return '(뉴시스)' if re.search(r'=\s*뉴시스\]', h) else ''
+    except Exception:
+        return ''
+
+
 def send(text):
     if DRY:
         print('[DRY]', text.replace('\n', ' | '))
@@ -103,7 +136,7 @@ def main():
     first = not os.path.exists(SEEN)
     seen = {} if first else json.load(open(SEEN, encoding='utf-8'))  # link -> 처음 본 날짜
     arts, errors = [], []
-    for fn in (joongang, chosun):
+    for fn in (joongang, chosun, donga):
         try:
             arts += fn()
         except Exception as e:
@@ -123,6 +156,8 @@ def main():
         for a in reversed(new):  # 목록은 최신순이므로 오래된 것부터 전송
             if a['paper'] == '중앙' and not a['author']:
                 a['author'] = joongang_author(a['link'])
+            if a['paper'] == '동아' and not a['author']:
+                a['author'] = donga_author(a['link'])
             send(f"[{a['paper']} {a['sec']}] {a['title']}\n{a['author'] or '기자 표기 없음'} · {a['date']}\n{a['link']}")
         print(f'신규 {len(new)}건 전송')
     today = datetime.datetime.now(KST).strftime('%Y-%m-%d')
