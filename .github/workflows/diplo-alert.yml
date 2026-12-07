@@ -1,0 +1,33 @@
+name: 외교안보 기사 알림 (중앙·조선)
+on:
+  schedule:
+    - cron: "8-59/10 * * * *"  # 10분마다, 8분 오프셋 (다른 알림과 커밋 충돌 방지)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: diplo-alert
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 외교안보 신규 기사 확인·알림
+        env:
+          DIPLO_TELEGRAM_BOT_TOKEN: ${{ secrets.DIPLO_TELEGRAM_BOT_TOKEN }}
+          DIPLO_TELEGRAM_CHAT_ID: ${{ secrets.DIPLO_TELEGRAM_CHAT_ID }}
+        run: python diplo_alert.py
+      - name: 알림 기록 저장
+        run: |
+          git config user.name "news-alert-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add seen_diplo.json
+          git diff --cached --quiet && exit 0
+          git commit -m "외교안보 알림 기록 갱신"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
