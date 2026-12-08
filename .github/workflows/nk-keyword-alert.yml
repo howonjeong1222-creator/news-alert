@@ -1,0 +1,38 @@
+name: 구글뉴스 북한·통일 키워드 알림
+
+on:
+  schedule:
+    - cron: "4-59/10 * * * *"   # 10분마다 (다른 알림과 겹치지 않게 4분 어긋나게)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nk-keyword-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 패키지 설치
+        run: pip install googlenewsdecoder
+      - name: 구글뉴스 확인·알림
+        env:
+          DIPLO_TELEGRAM_BOT_TOKEN: ${{ secrets.DIPLO_TELEGRAM_BOT_TOKEN }}
+          DIPLO_TELEGRAM_CHAT_ID: ${{ secrets.DIPLO_TELEGRAM_CHAT_ID }}
+        run: python nk_keyword_alert.py
+      - name: 알림 기록 저장
+        run: |
+          git config user.name "news-alert-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add seen_nk.txt
+          git diff --cached --quiet && exit 0
+          git commit -m "북한·통일 키워드 알림 기록 갱신"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
