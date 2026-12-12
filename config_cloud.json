@@ -43,5 +43,9 @@
 
   "언론사RSS": [
     { "이름": "한국경제", "url": "https://www.hankyung.com/feed/all-news" }
+  ],
+
+  "전체알림RSS": [
+    { "이름": "VOA", "url": "https://www.voakorea.com/api/" }
   ]
 }

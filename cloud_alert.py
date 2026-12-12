@@ -203,6 +203,29 @@ def fetch_yonhap(url, keywords, name="연합뉴스"):
     return items
 
 
+def fetch_full(url, name):
+    """전체알림 RSS — 키워드와 무관하게 피드의 모든 새 기사를 알림 (VOA 등).
+    '전체' 표시가 붙어 언론사필터·스포츠면 검사를 건너뛴다 (제외어 검사는 유지)"""
+    try:
+        r = requests.get(url, headers=UA, timeout=15)
+        r.raise_for_status()
+        root = ET.fromstring(r.content)
+    except Exception as e:
+        print(f"{name} RSS 오류: {e}")
+        return []
+    items = []
+    for it in root.iter("item"):
+        items.append({
+            "keyword": name,
+            "source": name,
+            "title": strip_tags(it.findtext("title", "")),
+            "desc": strip_tags(it.findtext("description", "")),
+            "link": (it.findtext("link", "") or "").strip(),
+            "전체": True,
+        })
+    return items
+
+
 # ---------------------------------------------------------------- 텔레그램
 def send_telegram(item):
     star = "★ " if is_important(item) else ""
@@ -232,6 +255,8 @@ def main():
         items += fetch_yonhap(url, keywords)
     for feed in CONF.get("언론사RSS", []):
         items += fetch_yonhap(feed["url"], keywords, feed["이름"])
+    for feed in CONF.get("전체알림RSS", []):
+        items += fetch_full(feed["url"], feed["이름"])
     print(f"수집: {len(items)}건")
 
     # 첫 실행(기록 없음): 현재 기사를 기준점으로만 저장, 알림 없음
@@ -252,8 +277,13 @@ def main():
         fp = title_fp(it["title"])
         if not it["link"] or it["link"] in seen or fp in seen:
             continue
-        if (not press_allowed(it, filt) or blocked_by_word(it, block_words)
-                or blocked_by_body(it, block_words)):
+        if it.get("전체"):
+            # 전체알림 피드(VOA 등): 언론사필터·스포츠면 검사 없이 제외어만 확인
+            blocked = blocked_by_word(it, block_words)
+        else:
+            blocked = (not press_allowed(it, filt) or blocked_by_word(it, block_words)
+                       or blocked_by_body(it, block_words))
+        if blocked:
             # 필터에 걸러진 기사도 '본 것'으로 기록 (나중에 재알림 방지)
             seen.update([it["link"], fp])
             seen_lines += [it["link"], fp]
