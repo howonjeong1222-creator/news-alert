@@ -1052,3 +1052,5 @@ https://news.google.com/rss/articles/CBMibEFVX3lxTE9Cd3hBSlZEajZESnlvd0RPZFItWkc
 T:박희선영동군협의회장평화통일헌신국민훈장목련장받아
 https://news.google.com/rss/articles/CBMiREFVX3lxTE9CVmV5ak5wcDEyM3paYVpNSjZzLWpoTzRDMDgxejJEcmgzOTM4VnA1bHdMS3J3N1gyb2xVZGZWY3dXSTRq?oc=5
 T:민주평통광양시협의회청소년에게평화통일의가치전해뉴스
+https://news.google.com/rss/articles/CBMiWEFVX3lxTE1nQVl0M2tacWhSTFlpTXo5aTlJTWQxTG1mM2lhZXl1dFFOZGxPOFR2Z3N0aXFwc2wzckZLeFdjUm9QdnFZcUUzRWNHNTExZG45OXM0UHhTeEk?oc=5
+T:FBI북한해커가짜블록체인업체로채용사칭
