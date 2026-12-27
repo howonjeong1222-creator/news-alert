@@ -58,10 +58,17 @@ def matched(title):
     return hits
 
 
+def window():
+    """평소엔 최근 1시간. 방해 금지 시간 직후(05:30~06:30)엔 밤사이 기사까지 받도록 7시간."""
+    import datetime
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    return '7h' if (5, 30) <= (now.hour, now.minute) < (6, 30) else '1h'
+
+
 def fetch():
     items, errors = [], 0
     for kw in CONF['키워드'] + list(CONF.get('별칭', {})):
-        q = f'intitle:"{kw}" when:1h'
+        q = f'intitle:"{kw}" when:{window()}'
         url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode(
             {'q': q, 'hl': 'ko', 'gl': 'KR', 'ceid': 'KR:ko'})
         try:
@@ -116,7 +123,18 @@ def send(text):
     return False
 
 
+def quiet_hours():
+    """방해 금지 시간(KST 00:00~05:30)이면 True — 이 시간엔 알림도 기록도 하지 않고 종료.
+    밤사이 기사는 '본 것'으로 기록되지 않으므로 05:30 이후 첫 실행에서 몰아서 전송됨."""
+    import datetime
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    return (now.hour, now.minute) < (5, 30)
+
+
 def main():
+    if quiet_hours() and '--force' not in sys.argv:
+        print('방해 금지 시간(KST 00:00~05:30) — 알림 없이 종료')
+        return
     items, errors = fetch()
     if errors == len(CONF['키워드']) + len(CONF.get('별칭', {})):
         sys.exit('구글뉴스 RSS 전부 실패')
