@@ -136,7 +136,7 @@ def is_quiet(now=None):
 
 
 def main():
-    if is_quiet() and "--ignore-quiet" not in sys.argv:
+    if is_quiet() and "--force" not in sys.argv:
         # 수집도 하지 않고 종료 — 새 글이 기록되지 않으므로 05:30 이후 실행 때 알림이 나감
         print(f"방해금지 시간(한국시간 {QUIET_START:%H:%M}~{QUIET_END:%H:%M}) — 확인 건너뜀")
         return
